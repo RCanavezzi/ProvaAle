@@ -1,0 +1,32 @@
+services:
+  # Serviço de Banco de Dados
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: senha_segura123
+      POSTGRES_DB: banco_app
+    # Configuração do Healthcheck exigida no desafio
+    healthcheck:
+      # pg_isready é o utilitário nativo do Postgres para checar se ele aceita conexões
+      test: ["CMD-SHELL", "pg_isready -U admin -d banco_app"]
+      interval: 10s       # Tempo entre cada checagem
+      timeout: 5s         # Tempo máximo aguardando a resposta
+      retries: 5          # Tentativas antes de marcar como "unhealthy"
+      start_period: 30s   # Tempo de "aquecimento" (carência) para o banco iniciar
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  # Serviço Web Web
+  web:
+    build: .
+    ports:
+      - "8080:80"
+    # O "depends_on" inteligente: só sobe o web se o db estiver "healthy"
+    depends_on:
+      db:
+        condition: service_healthy
+
+# Declaração do volume nomeado exigido para persistência
+volumes:
+  db_data:
